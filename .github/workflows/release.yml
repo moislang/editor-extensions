@@ -13,19 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-macos-lsp:
-    runs-on: macos-14
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build universal macOS LSP
-        run: ./scripts/build-macos-universal-lsp.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: snova-lsp-macos
-          path: vscode/server/snova-lsp-darwin
   release:
     runs-on: ubuntu-latest
-    needs: build-macos-lsp
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,10 +26,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-wasip2
-      - uses: actions/download-artifact@v4
-        with:
-          name: snova-lsp-macos
-          path: vscode/server
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,15 +38,8 @@ jobs:
       # workspace, so the release never pushes to the protected master branch.
       - name: Set release versions in extension manifests
         run: node scripts/set-release-version.mjs "${{ steps.version.outputs.version }}"
-      - name: Build Linux LSP
-        run: ./scripts/build-linux-lsp.sh
       - name: Package VS Code extension
         run: ./scripts/package-vscode.sh
-      - name: Add standalone LSP binaries to the release
-        run: |
-          cp vscode/server/snova-lsp dist/snova-lsp-linux-x86_64
-          cp vscode/server/snova-lsp.exe dist/snova-lsp-windows-x86_64.exe
-          cp vscode/server/snova-lsp-darwin dist/snova-lsp-macos-universal
       - name: Package Zed extension
         run: ./scripts/package-zed.sh
       - name: Package JetBrains plugin
@@ -76,9 +54,6 @@ jobs:
             dist/snovalang.vsix \
             dist/snovalang-zed.tar.gz \
             dist/snovalang-jetbrains.zip \
-            dist/snova-lsp-linux-x86_64 \
-            dist/snova-lsp-windows-x86_64.exe \
-            dist/snova-lsp-macos-universal \
             --target "$TARGET" \
             --title "Snovalang v${VERSION}" \
             --generate-notes

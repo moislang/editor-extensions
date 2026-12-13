@@ -1,14 +1,13 @@
 # install_ide.ps1
 # Interactive IDE setup script for PowerShell
-# Presents a menu allowing the user to select one or more IDEs and the Default Snovalang LSP.
+# Presents a menu allowing the user to select one or more IDEs.
 # The selection is done by entering space‑separated numbers and confirming with Enter.
 
 # Define the options (index starts at 1)
 $options = @(
-    @{ Id = 1; Tag = "default"; Label = "Default Snovalang LSP" }
-    @{ Id = 2; Tag = "vscode";  Label = "Visual Studio Code" }
-    @{ Id = 3; Tag = "zed";     Label = "Zed" }
-    @{ Id = 4; Tag = "jetbrains"; Label = "JetBrains IDEs" }
+    @{ Id = 1; Tag = "vscode";  Label = "Visual Studio Code" }
+    @{ Id = 2; Tag = "zed";     Label = "Zed" }
+    @{ Id = 3; Tag = "jetbrains"; Label = "JetBrains IDEs" }
 )
 
 function Show-Menu {
@@ -51,24 +50,10 @@ function Print-Status($tag, $label) {
 }
 
 Write-Host "You selected:`n"
-Print-Status "default" "Default Snovalang LSP"
 Print-Status "vscode"  "Visual Studio Code"
 Print-Status "zed"     "Zed"
 Print-Status "jetbrains" "JetBrains IDEs"
 
-# Placeholder for actual installation logic
-if ($selectedTags -contains "default") {
-    Write-Host "Installing Default Snovalang LSP..." -ForegroundColor Cyan
-
-    $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $env:SNOVA_LSP_BUNDLE_DIR = Join-Path $scriptDir "vscode\server"
-    $sibling = [System.IO.Path]::GetFullPath((Join-Path $scriptDir "..\snova-lsp"))
-    if (Test-Path (Join-Path $sibling "src\lsp_transport.c")) {
-        $env:SNOVA_LSP_CHECKOUT = $sibling
-    }
-    & "$scriptDir\scripts\install-snova-lsp.ps1"
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-}
 if ($selectedTags -contains "vscode") {
     Write-Host "Installing Snovalang extension for VS Code..." -ForegroundColor Cyan
     & "$PSScriptRoot\install-vscode.ps1"

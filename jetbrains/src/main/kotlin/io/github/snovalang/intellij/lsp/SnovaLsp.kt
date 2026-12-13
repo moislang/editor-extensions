@@ -1,6 +1,6 @@
 package io.github.snovalang.intellij.lsp
 
-import com.intellij.execution.ExecutionException
+import com.intellij.util.execution.ParametersListUtil
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -12,47 +12,35 @@ import io.github.snovalang.intellij.settings.SnovaSettings
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
-/**
- * Starts one snova-lsp per project when a Snovalang file opens.
- *
- * The server reads stdin and writes stdout; its only documented flag is
- * `--log <file>`. It indexes .snl and .sns files itself.
- */
 class SnovaLspServerSupportProvider : LspServerSupportProvider {
     override fun fileOpened(
         project: Project,
         file: VirtualFile,
         serverStarter: LspServerSupportProvider.LspServerStarter,
     ) {
-        if (SnovaFiles.isSnovalang(file)) {
+        if (SnovaSettings.getInstance().serverEnabled && supports(file)) {
             serverStarter.ensureServerStarted(SnovaLspServerDescriptor(project))
         }
     }
 }
 
-class SnovaLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Snovalang") {
-    override fun isSupportedFile(file: VirtualFile): Boolean = SnovaFiles.isSnovalang(file)
+class SnovaLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Moislang") {
+    override fun isSupportedFile(file: VirtualFile): Boolean = SnovaSettings.getInstance().serverEnabled && supports(file)
 
-    /** The language ids the VS Code client sends, so the server sees the same documents. */
-    override fun getLanguageId(file: VirtualFile): String =
-        if (SnovaFiles.isManifest(file)) "snova-manifest" else "snova"
+    override fun getLanguageId(file: VirtualFile): String = "moislang"
 
     override fun createCommandLine(): GeneralCommandLine {
-        val server = SnovaServerLocator.find()
-            ?: throw ExecutionException(
-                "snova-lsp was not found. Install it from https://github.com/snovalang/snova-lsp " +
-                    "(make install) or set its path in Settings | Languages & Frameworks | Snovalang."
-            )
-        val commandLine = GeneralCommandLine(server.toString())
+        val settings = SnovaSettings.getInstance()
+        val command = GeneralCommandLine(settings.serverPath.ifBlank { "mois-lsp" })
+            .withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
             .withCharset(StandardCharsets.UTF_8)
-        project.basePath?.let { commandLine.withWorkingDirectory(Path.of(it)) }
-        if (SnovaSettings.getInstance().traceServer) {
-            val log = Path.of(System.getProperty("java.io.tmpdir"), "snova-lsp.log")
-            commandLine.addParameters("--log", log.toString())
-        }
-        return commandLine
+            .withParameters(ParametersListUtil.parse(settings.serverArgs))
+        project.basePath?.let { command.withWorkingDirectory(Path.of(it)) }
+        return command
     }
 }
+
+private fun supports(file: VirtualFile) = file.extension == "moi" && SnovaFiles.isSnovalang(file)
 
 object SnovaLsp {
     fun restart(project: Project) {

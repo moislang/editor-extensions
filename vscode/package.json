@@ -1,16 +1,16 @@
 {
   "name": "snovalang",
-  "displayName": "Snovalang",
-  "description": "Rich language support and IDE-agnostic LSP client for Snovalang",
+  "displayName": "Moislang",
+  "description": "Moislang syntax and an external stdio language client",
   "version": "0.3.1",
   "publisher": "aggitech",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/snovalang/editor-extensions.git"
+    "url": "https://github.com/moislang/editor-extensions.git"
   },
   "bugs": {
-    "url": "https://github.com/snovalang/editor-extensions/issues"
+    "url": "https://github.com/moislang/editor-extensions/issues"
   },
   "engines": {
     "vscode": "^1.75.0"
@@ -22,18 +22,18 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
-    "onLanguage:snova",
-    "onLanguage:snova-manifest"
+    "onLanguage:moislang"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "snova",
+        "id": "moislang",
         "aliases": [
-          "Snovalang",
-          "snova"
+          "Moislang",
+          "Mois"
         ],
         "extensions": [
+          ".moi",
           ".snl",
           ".sns"
         ],
@@ -41,7 +41,7 @@
           "light": "./icons/snovalang-light.png",
           "dark": "./icons/snovalang-dark.png"
         },
-        "configuration": "./language-configuration.json"
+        "configuration": "./generated/language-configuration.json"
       },
       {
         "id": "snova-manifest",
@@ -56,37 +56,32 @@
           "snova.toml",
           "Snovalang.toml"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./generated/language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "snova",
+        "language": "moislang",
         "scopeName": "source.snova",
-        "path": "./syntaxes/snovalang.tmLanguage.json"
+        "path": "./generated/syntaxes/snovalang.tmLanguage.json"
       },
       {
         "language": "snova-manifest",
         "scopeName": "source.snova.manifest",
-        "path": "./syntaxes/snovalang-manifest.tmLanguage.json"
+        "path": "./generated/syntaxes/snovalang-manifest.tmLanguage.json"
       }
     ],
     "snippets": [
       {
-        "language": "snova",
-        "path": "./snippets/snovalang.json"
+        "language": "moislang",
+        "path": "./generated/snippets/snovalang.json"
       }
     ],
     "commands": [
       {
         "command": "snova.restartServer",
         "title": "Restart Language Server",
-        "category": "Snovalang"
-      },
-      {
-        "command": "snova.installServer",
-        "title": "Install or Update Language Server",
-        "category": "Snovalang"
+        "category": "Moislang"
       },
       {
         "command": "snova.runFile",
@@ -155,24 +150,29 @@
     },
     "configuration": {
       "type": "object",
-      "title": "Snovalang",
+      "title": "Moislang",
       "properties": {
-        "snova.lsp.serverPath": {
-          "type": "string",
-          "default": "snova-lsp",
-          "description": "Path to the snova-lsp executable. The default uses the server shipped with the extension (universal Mach-O server/snova-lsp-darwin on macOS, server/snova-lsp on Linux, server/snova-lsp.exe on Windows), then ~/.local/bin/snova-lsp from make install. A custom path is used only when that file exists and its header matches this system."
-        },
-        "snova.lsp.autoInstall": {
+        "mois.lsp.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "When no snova-lsp binary matches this system, clone https://github.com/snovalang/snova-lsp and run make install into ~/.local/bin."
+          "description": "Enable the external language server for .moi files."
         },
-        "snova.compilerPath": {
+        "mois.lsp.serverPath": {
           "type": "string",
-          "default": "snl",
-          "description": "Path to the snl toolchain used by the run, check, tidy, and get commands and by code lenses."
+          "scope": "machine",
+          "default": "mois-lsp",
+          "description": "Executable name on PATH or absolute path to a stdio language server."
         },
-        "snova.trace.server": {
+        "mois.lsp.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "scope": "machine",
+          "default": [],
+          "description": "Arguments passed directly to the executable."
+        },
+        "mois.trace.server": {
           "type": "string",
           "enum": [
             "off",
@@ -180,16 +180,21 @@
             "verbose"
           ],
           "default": "off",
-          "description": "Traces communication between VS Code and snova-lsp. When tracing is on, the server is started with --log and writes snova-lsp.log in the temp directory."
+          "description": "Trace protocol messages in the editor output channel."
+        },
+        "snova.compilerPath": {
+          "type": "string",
+          "default": "snl",
+          "description": "Path to the snl toolchain used by the run, check, tidy, and get commands and by code lenses."
         }
       }
     }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "test": "npm run compile && node ../scripts/check-server-binary.mjs && node ../scripts/check-lsp-session.mjs && node ../scripts/check-install-snova-lsp.mjs"
+    "compile": "node ../scripts/sync-textmate.mjs && tsc -p ./",
+    "watch": "node ../scripts/sync-textmate.mjs && tsc -watch -p ./",
+    "test": "npm run compile && node ../scripts/check-lsp-session.mjs"
   },
   "dependencies": {
     "vscode-languageclient": "^8.1.0"

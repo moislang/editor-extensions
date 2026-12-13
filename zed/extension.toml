@@ -3,23 +3,22 @@ name = "Snovalang"
 version = "0.3.1"
 schema_version = 1
 authors = ["Aggitech Team <dev@aggitech.com>"]
-description = "Snovalang language support using the snova-lsp language server"
-repository = "https://github.com/snovalang/editor-extensions"
+description = "Moislang syntax and external stdio language client"
+repository = "https://github.com/moislang/editor-extensions"
 
 [grammars.snovalang]
-repository = "https://github.com/snovalang/editor-extensions"
+repository = "https://github.com/moislang/editor-extensions"
 path = "zed/tree-sitter-snovalang"
 rev = "98412f8eef277f02ecc0b840cf26146d6f833e26"
 
 [grammars.snovalang_manifest]
-repository = "https://github.com/snovalang/editor-extensions"
+repository = "https://github.com/moislang/editor-extensions"
 path = "zed/tree-sitter-snovalang-manifest"
 rev = "98412f8eef277f02ecc0b840cf26146d6f833e26"
 
-[language_servers.snova_lsp]
-name = "Snovalang Language Server"
-languages = ["Snovalang", "Snovalang Manifest"]
+[language_servers.mois]
+name = "Moislang"
+languages = ["Moislang"]
 
-[language_servers.snova_lsp.language_ids]
-"Snovalang" = "snova"
-"Snovalang Manifest" = "snova-manifest"
+[language_servers.mois.language_ids]
+"Moislang" = "moislang"

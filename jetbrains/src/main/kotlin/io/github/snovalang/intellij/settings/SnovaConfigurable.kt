@@ -14,19 +14,14 @@ class SnovaConfigurable : BoundConfigurable("Snovalang") {
 
     override fun createPanel(): DialogPanel = panel {
         group("Language Server") {
-            row("snova-lsp path:") {
-                textField()
-                    .bindText(settings::serverPath)
-                    .align(AlignX.FILL)
-                    .comment(
-                        "Leave empty to use the server shipped with the plugin, then ~/.local/bin/snova-lsp " +
-                            "from <code>make install</code>, then PATH. A custom path is used only when the file " +
-                            "exists and was built for this system."
-                    )
+            row { checkBox("Enable Moislang language server").bindSelected(settings::serverEnabled) }
+            row("Executable:") {
+                textField().bindText(settings::serverPath).align(AlignX.FILL)
+                    .comment("Leave empty for mois-lsp on PATH or provide an absolute path.")
             }
-            row {
-                checkBox("Write a server log (snova-lsp.log in the temp directory)")
-                    .bindSelected(settings::traceServer)
+            row("Arguments:") {
+                textField().bindText(settings::serverArgs).align(AlignX.FILL)
+                    .comment("Optional. Quote arguments containing spaces.")
             }
         }
         group("Toolchain") {
@@ -41,7 +36,7 @@ class SnovaConfigurable : BoundConfigurable("Snovalang") {
 
     override fun apply() {
         super.apply()
-        // A new server path or log flag only takes effect in a new process.
+        // A new server path or argument list only takes effect in a new process.
         ProjectManager.getInstance().openProjects.forEach(SnovaLsp::restart)
     }
 }

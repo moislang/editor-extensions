@@ -15,3 +15,5 @@ grammars/
 .gradle/
 .intellijPlatform/
 .kotlin/
+
+/vscode/generated/

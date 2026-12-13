@@ -12,11 +12,10 @@ import com.intellij.openapi.components.service
 @State(name = "SnovalangSettings", storages = [Storage("snovalang.xml")])
 class SnovaSettings : SimplePersistentStateComponent<SnovaSettings.State>(State()) {
     class State : BaseState() {
-        /** Empty means: bundled server, then `make install` locations, then PATH. */
         var serverPath by string("")
+        var serverArgs by string("")
+        var serverEnabled by property(true)
         var compilerPath by string("snl")
-        /** Starts the server with `--log <temp>/snova-lsp.log`. */
-        var traceServer by property(false)
     }
 
     var serverPath: String
@@ -27,9 +26,13 @@ class SnovaSettings : SimplePersistentStateComponent<SnovaSettings.State>(State(
         get() = state.compilerPath.orEmpty().trim().ifEmpty { "snl" }
         set(value) { state.compilerPath = value.trim() }
 
-    var traceServer: Boolean
-        get() = state.traceServer
-        set(value) { state.traceServer = value }
+    var serverArgs: String
+        get() = state.serverArgs.orEmpty()
+        set(value) { state.serverArgs = value }
+
+    var serverEnabled: Boolean
+        get() = state.serverEnabled
+        set(value) { state.serverEnabled = value }
 
     companion object {
         fun getInstance(): SnovaSettings = service()

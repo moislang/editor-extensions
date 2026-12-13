@@ -11,12 +11,10 @@ import {
   OutputChannel,
   Position,
   ProcessExecution,
-  ProgressLocation,
   Range,
   Task,
   TaskScope,
   Uri,
-  env,
 } from "vscode";
 import {
   LanguageClient,
@@ -27,9 +25,6 @@ import {
 } from "vscode-languageclient/node";
 import type * as lsp from "vscode-languageclient";
 import { documentSelector, MANIFEST_FILENAMES, serverLaunch } from "./lspContract";
-import { canonicalPath, ensureServerBinary } from "./serverInstall";
-import { isNewerVersion, latestGitHubRelease } from "./updateCheck";
-
 let client: LanguageClient | undefined;
 let bootQueue: Promise<void> = Promise.resolve();
 let bootGeneration = 0;
@@ -113,28 +108,14 @@ function requireFile(file: string | undefined, what: string): file is string {
 function report(log: OutputChannel, err: unknown): void {
   const message = err instanceof Error ? err.message : String(err);
   log.show(true);
-  window.showErrorMessage(`Snovalang: ${message}`);
+  window.showErrorMessage(`Moislang: ${message} Check mois.lsp.serverPath.`);
 }
 
-/**
- * One stdio snova-lsp for this window. Startup is not awaited: the client
- * queues LSP requests until initialize finishes, and the server process is
- * spawned only after a Snovalang file activates the extension.
- * Full-document sync and every language feature come from the server's
- * initialize result. The client does not register its own diagnostics.
- */
-function createClient(serverPath: string, log: OutputChannel): LanguageClient {
-  const command = canonicalPath(serverPath);
-  if (!command) {
-    throw new Error(`snova-lsp path is not absolute: ${serverPath}`);
-  }
-  const traceServer = workspace.getConfiguration("snova").get<string>("trace.server", "off");
-  const logFile = traceServer !== "off" ? path.join(os.tmpdir(), "snova-lsp.log") : undefined;
-  const launch = serverLaunch(logFile);
-
+function createClient(log: OutputChannel): LanguageClient {
+  const config = workspace.getConfiguration("mois");
+  const traceServer = config.get<string>("trace.server", "off");
   const serverOptions: ServerOptions = {
-    command,
-    args: launch.args,
+    ...serverLaunch(config.get<string>("lsp.serverPath"), config.get<string[]>("lsp.args")),
     transport: TransportKind.stdio,
   };
 
@@ -145,8 +126,8 @@ function createClient(serverPath: string, log: OutputChannel): LanguageClient {
   };
 
   const next = new LanguageClient(
-    "snovaLanguageServer",
-    "Snovalang Language Server",
+    "moisLanguageServer",
+    "Moislang Language Server",
     serverOptions,
     clientOptions,
   );
@@ -160,34 +141,9 @@ function createClient(serverPath: string, log: OutputChannel): LanguageClient {
   return next;
 }
 
-async function ensureServer(context: ExtensionContext, log: OutputChannel, force: boolean): Promise<string> {
-  const config = workspace.getConfiguration("snova");
-  return ensureServerBinary({
-    extensionPath: context.extensionPath,
-    workspaceRoots: (workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath),
-    configuredPath: config.get<string>("lsp.serverPath", "snova-lsp"),
-    autoInstall: config.get<boolean>("lsp.autoInstall", true),
-    force,
-    log,
-    onBuild: (work) =>
-      window.withProgress(
-        { location: ProgressLocation.Notification, title: "Snovalang", cancellable: false },
-        (progress) => work((message) => progress.report({ message })),
-      ),
-  });
-}
-
-function boot(context: ExtensionContext, log: OutputChannel, force: boolean): Promise<boolean> {
+function boot(log: OutputChannel): Promise<boolean> {
   const generation = ++bootGeneration;
   const run = bootQueue.then(async () => {
-    if (generation !== bootGeneration) return false;
-    let serverPath: string;
-    try {
-      serverPath = await ensureServer(context, log, force);
-    } catch (err) {
-      if (generation === bootGeneration) report(log, err);
-      return false;
-    }
     if (generation !== bootGeneration) return false;
     if (client) {
       const previous = client;
@@ -201,7 +157,8 @@ function boot(context: ExtensionContext, log: OutputChannel, force: boolean): Pr
     if (generation !== bootGeneration) return false;
     let next: LanguageClient;
     try {
-      next = createClient(serverPath, log);
+      if (!workspace.getConfiguration("mois").get<boolean>("lsp.enabled", true)) return false;
+      next = createClient(log);
     } catch (err) {
       if (generation === bootGeneration) report(log, err);
       return false;
@@ -230,54 +187,16 @@ function boot(context: ExtensionContext, log: OutputChannel, force: boolean): Pr
 }
 
 export function activate(context: ExtensionContext): void {
-  const log = window.createOutputChannel("Snovalang");
+  const log = window.createOutputChannel("Moislang");
   context.subscriptions.push(log);
-
-  const checkRelease = async (repo: string, label: string, current: string | undefined): Promise<void> => {
-    if (!current) return;
-    const latest = await latestGitHubRelease("snovalang", repo);
-    if (!latest || !isNewerVersion(latest, current)) return;
-    const key = `updateNotice.${repo}`;
-    if (context.globalState.get<string>(key) === latest) return;
-    await context.globalState.update(key, latest);
-    const action = await window.showInformationMessage(
-      `Uma nova versão do ${label} está disponível (${current} → ${latest}). Atualize para receber correções e melhorias.`,
-      "Ver atualização",
-    );
-    if (action) await env.openExternal(Uri.parse(`https://github.com/snovalang/${repo}/releases/latest`));
-  };
-  const checkExtensionRelease = () =>
-    checkRelease(
-      "editor-extensions",
-      "pacote Snovalang (plugin e LSP)",
-      String(context.extension.packageJSON.version ?? ""),
-    );
-  void checkExtensionRelease();
-  const updateTimer = setInterval(() => {
-    void checkExtensionRelease();
-  }, 6 * 60 * 60 * 1000);
-  context.subscriptions.push({ dispose: () => clearInterval(updateTimer) });
-
-  const cursorAnalysisTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  context.subscriptions.push({
-    dispose: () => {
-      for (const timer of cursorAnalysisTimers.values()) clearTimeout(timer);
-      cursorAnalysisTimers.clear();
-    },
-  });
 
   const register = <T extends unknown[]>(id: string, fn: (...args: T) => unknown): void => {
     context.subscriptions.push(commands.registerCommand(id, (...args: unknown[]) => fn(...args as T)));
   };
 
   register("snova.restartServer", async () => {
-    const ok = await boot(context, log, false);
-    if (ok) window.showInformationMessage("Snovalang Language Server restarted.");
-  });
-
-  register("snova.installServer", async () => {
-    const ok = await boot(context, log, true);
-    if (ok) window.showInformationMessage("Snovalang language server is ready.");
+    const ok = await boot(log);
+    if (ok) window.showInformationMessage("Moislang Language Server restarted.");
   });
 
   register("snova.run", (args?: PathArgs) => {
@@ -371,40 +290,20 @@ export function activate(context: ExtensionContext): void {
   });
 
   context.subscriptions.push(
-    window.onDidChangeTextEditorSelection((event) => {
-      const document = event.textEditor.document;
-      if (document.languageId !== "snova" && document.languageId !== "snova-manifest") return;
-      if (!client) return;
-
-      const uri = document.uri.toString();
-      const previousTimer = cursorAnalysisTimers.get(uri);
-      if (previousTimer) clearTimeout(previousTimer);
-      cursorAnalysisTimers.set(
-        uri,
-        setTimeout(() => {
-          cursorAnalysisTimers.delete(uri);
-          if (!client || document.isClosed) return;
-          client.sendNotification("textDocument/didChange", {
-            textDocument: { uri, version: document.version },
-            contentChanges: [{ text: document.getText() }],
-          });
-        }, 250),
-      );
-    }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("snova.lsp") || event.affectsConfiguration("snova.trace")) {
-        window
-          .showInformationMessage("Restart the Snovalang server to apply the new settings?", "Restart")
-          .then((pick) => pick && commands.executeCommand("snova.restartServer"));
+      if (event.affectsConfiguration("mois.lsp") || event.affectsConfiguration("mois.trace")) {
+        void boot(log);
       }
     }),
   );
 
-  void boot(context, log, false);
+  void boot(log);
 }
 
-export function deactivate(): Thenable<void> | undefined {
+export async function deactivate(): Promise<void> {
+  ++bootGeneration;
+  await bootQueue;
   const current = client;
   client = undefined;
-  return current?.stop();
+  await current?.stop();
 }
