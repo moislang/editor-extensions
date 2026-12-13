@@ -5,7 +5,7 @@
 # LSP API the plugin uses, so they are skipped.
 set -eu
 
-REPO="snovalang/editor-extensions"
+REPO="moislang/editor-extensions"
 URL="${SNOVA_JETBRAINS_URL:-https://github.com/${REPO}/releases/latest/download/snovalang-jetbrains.zip}"
 
 command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
@@ -27,7 +27,6 @@ unzip -q "$tmp/snovalang-jetbrains.zip" -d "$tmp/unpacked"
 plugin=$(ls "$tmp/unpacked" | head -n 1)
 [ -n "$plugin" ] && ls "$tmp/unpacked/$plugin/lib/"*.jar >/dev/null 2>&1 || {
   echo "Archive is incomplete: no plugin jar" >&2; exit 1; }
-chmod 755 "$tmp/unpacked/$plugin/server/"* 2>/dev/null || true
 
 count=0
 for dir in "$config_root"/*; do

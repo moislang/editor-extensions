@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # install_ide.sh - Interactive IDE setup script
-# This script presents a checklist UI for selecting an IDE and the Snovalang LSP.
+# This script presents a checklist UI for selecting an IDE.
 # Requires "dialog" to be installed (e.g., apt-get install dialog).
 
 OPTIONS=(
-  "default" "Default Snovalang LSP" off
   "vscode" "Visual Studio Code" off
   "zed" "Zed" off
   "jetbrains" "JetBrains IDEs" off
@@ -15,7 +14,7 @@ TMPFILE=$(mktemp)
 dialog --clear \
   --title "Choose a setup for your IDE" \
   --checklist "\n-- Toggle options using Space --\n-- Submit on Enter --" \
-  16 50 4 \
+  16 50 3 \
   "${OPTIONS[@]}" 2> "$TMPFILE"
 
 SELECTION=$(cat "$TMPFILE")
@@ -37,21 +36,10 @@ print_status() {
 }
 
 echo "You selected:"
-print_status "default" "Default Snovalang LSP"
 print_status "vscode" "Visual Studio Code"
 print_status "zed" "Zed"
 print_status "jetbrains" "JetBrains IDEs"
 
-if [[ $SELECTION == *"default"* ]]; then
-  echo "Installing Default Snovalang LSP..."
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-  CHECKOUT="$(cd "$SCRIPT_DIR/../snova-lsp" 2>/dev/null && pwd -P || true)"
-  if [ -n "$CHECKOUT" ]; then
-    export SNOVA_LSP_CHECKOUT="$CHECKOUT"
-  fi
-  export SNOVA_LSP_BUNDLE_DIR="$SCRIPT_DIR/vscode/server"
-  bash "$SCRIPT_DIR/scripts/install-snova-lsp.sh"
-fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ $SELECTION == *"vscode"* ]]; then
   echo "Installing Snovalang extension for VS Code..."

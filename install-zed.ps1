@@ -1,7 +1,7 @@
 # Install the prebuilt Snovalang Zed extension from the latest GitHub release.
 $ErrorActionPreference = "Stop"
 
-$repo = "snovalang/editor-extensions"
+$repo = "moislang/editor-extensions"
 $url = if ($env:SNOVA_ZED_URL) { $env:SNOVA_ZED_URL } else { "https://github.com/$repo/releases/latest/download/snovalang-zed.tar.gz" }
 $extRoot = Join-Path $env:LOCALAPPDATA "Zed\extensions"
 $installed = Join-Path $extRoot "installed\snovalang"
@@ -29,7 +29,7 @@ try {
         }
     }
     # Older release archives bundled the language server; drop that obsolete
-    # payload during migration. Current releases resolve snova-lsp on PATH.
+    # payload during migration. Current releases resolve mois-lsp on PATH.
     $bundledServer = Join-Path $unpacked "server"
     if (Test-Path -LiteralPath $bundledServer) {
         Remove-Item -LiteralPath $bundledServer -Recurse -Force
@@ -48,7 +48,7 @@ try {
     $index = Join-Path $extRoot "index.json"
     if (Test-Path $index) { Remove-Item -Force $index }
     Write-Host "Installed Snovalang to $installed"
-    Write-Host "Install snova-lsp separately and make sure it is on PATH."
+    Write-Host "Install mois-lsp separately and make sure it is on PATH."
     Write-Host "Restart Zed, or run 'zed: reload extensions' from the command palette."
 } finally {
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }

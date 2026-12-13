@@ -4,7 +4,7 @@
 # LSP API the plugin uses, so they are skipped.
 $ErrorActionPreference = "Stop"
 
-$repo = "snovalang/editor-extensions"
+$repo = "moislang/editor-extensions"
 $url = if ($env:SNOVA_JETBRAINS_URL) { $env:SNOVA_JETBRAINS_URL } else { "https://github.com/$repo/releases/latest/download/snovalang-jetbrains.zip" }
 $configRoot = Join-Path $env:APPDATA "JetBrains"
 if (-not (Test-Path $configRoot)) { throw "No JetBrains IDE configuration found in $configRoot" }

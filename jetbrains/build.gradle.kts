@@ -11,7 +11,7 @@ group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
 val repoRoot = layout.projectDirectory.dir("..")
-val vscodeDir = repoRoot.dir("vscode")
+val textMateDir = repoRoot.dir("textmate")
 
 kotlin {
     jvmToolchain(21)
@@ -58,41 +58,10 @@ intellijPlatform {
     }
 }
 
-// The TextMate grammars, language configuration and snippets are the VS Code
-// extension's own files, so both editors highlight Snovalang identically.
-// They are copied next to the plugin jar, not into it, because the TextMate
-// plugin loads a bundle from a directory on disk.
-val textMateBundle = copySpec {
-    from(vscodeDir) {
-        include("package.json", "language-configuration.json", "syntaxes/**", "snippets/**")
-    }
-}
-
-// The same snova-lsp binaries the VSIX ships: Linux ELF, Windows PE and a
-// universal Mach-O for macOS, plus the compiler builtins snova-lsp finds in
-// the `builtin` directory beside its executable.
-val serverBinaries = copySpec {
-    from(vscodeDir.dir("server")) {
-        include("snova-lsp", "snova-lsp.exe", "snova-lsp-darwin")
-        filePermissions { unix("rwxr-xr-x") }
-    }
-    from(vscodeDir.dir("server")) {
-        include("builtin/**")
-    }
-}
-
 tasks {
-    // The zip task does not inherit the sandbox's file modes, so mark the
-    // server executables here. SnovaServerLocator also restores the bit.
-    buildPlugin {
-        filesMatching(listOf("**/server/snova-lsp", "**/server/snova-lsp-darwin")) {
-            permissions { unix("rwxr-xr-x") }
-        }
-    }
     prepareSandbox {
         into(intellijPlatform.projectName) {
-            into("textmate/snovalang") { with(textMateBundle) }
-            into("server") { with(serverBinaries) }
+            into("textmate/snovalang") { from(textMateDir) }
         }
     }
 }

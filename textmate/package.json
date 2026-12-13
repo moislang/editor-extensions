@@ -1,0 +1,54 @@
+{
+  "name": "moislang-textmate",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "moislang",
+        "aliases": [
+          "Moislang",
+          "Mois"
+        ],
+        "extensions": [
+          ".moi",
+          ".snl",
+          ".sns"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "snova-manifest",
+        "aliases": [
+          "Snovalang Manifest",
+          "mod.sns"
+        ],
+        "filenames": [
+          "mod.sns",
+          "snova.mod",
+          "snova.sns",
+          "snova.toml",
+          "Snovalang.toml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "moislang",
+        "scopeName": "source.snova",
+        "path": "./syntaxes/snovalang.tmLanguage.json"
+      },
+      {
+        "language": "snova-manifest",
+        "scopeName": "source.snova.manifest",
+        "path": "./syntaxes/snovalang-manifest.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "moislang",
+        "path": "./snippets/snovalang.json"
+      }
+    ]
+  }
+}

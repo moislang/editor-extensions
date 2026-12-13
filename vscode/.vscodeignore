@@ -5,3 +5,7 @@ tsconfig.json
 **/*.ts
 .gitignore
 package-lock.json
+
+server/**
+out/server*.js
+out/updateCheck.js

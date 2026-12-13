@@ -6,10 +6,10 @@ import java.nio.file.Path
 
 /** File names and plugin paths shared by the LSP client, the actions and TextMate. */
 object SnovaFiles {
-    /** Source and script suffixes; the VS Code and Zed extensions accept the same two. */
-    val SOURCE_EXTENSIONS = setOf("snl", "sns")
+    /** Source and script suffixes; the VS Code and Zed extensions also provide syntax support. */
+    val SOURCE_EXTENSIONS = setOf("moi", "snl", "sns")
 
-    /** Basenames snova-lsp treats as manifests, including legacy names. */
+    /** Legacy project manifests for toolchain actions. */
     val MANIFEST_FILENAMES = listOf("mod.sns", "snova.sns", "snova.mod", "snova.toml", "Snovalang.toml")
 
     fun isManifest(file: VirtualFile): Boolean = file.name in MANIFEST_FILENAMES
@@ -24,7 +24,7 @@ object SnovaFiles {
         val location = Path.of(SnovaFiles::class.java.protectionDomain.codeSource.location.toURI())
         val start = if (Files.isRegularFile(location)) location.parent else location
         generateSequence(start) { it.parent }.firstOrNull {
-            Files.isDirectory(it.resolve("server")) && Files.isDirectory(it.resolve("lib"))
+            Files.isDirectory(it.resolve("textmate")) && Files.isDirectory(it.resolve("lib"))
         }
     }.getOrNull()
 

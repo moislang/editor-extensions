@@ -1,12 +1,4 @@
-#!/usr/bin/env node
-// Stand-in snova-lsp for hosts that cannot execute the committed binary.
-// Speaks the same stdio framing and advertises the capabilities src/main.c returns.
-import { createWriteStream } from "node:fs";
-
-const logPath = process.argv.includes("--log") ? process.argv[process.argv.indexOf("--log") + 1] : "";
-const log = logPath ? createWriteStream(logPath, { flags: "a" }) : null;
-if (log) log.write("snova-lsp started\n");
-
+// Minimal independent stdio peer for the client contract test.
 const CAPABILITIES = {
   textDocumentSync: 1,
   hoverProvider: true,
@@ -62,13 +54,13 @@ function handle(message) {
   const method = message.method || "";
   if (method === "initialize") {
     if (message.params && message.params.initializationOptions) {
-      process.stderr.write("fake snova-lsp: unexpected initializationOptions\n");
+      process.stderr.write("fake fixture: unexpected initializationOptions\n");
       process.exit(2);
     }
     write({
       jsonrpc: "2.0",
       id: message.id,
-      result: { capabilities: CAPABILITIES, serverInfo: { name: "snova-lsp", version: "fake" } },
+      result: { capabilities: CAPABILITIES, serverInfo: { name: "fixture", version: "fake" } },
     });
     return;
   }
@@ -78,8 +70,8 @@ function handle(message) {
   }
   if (method === "textDocument/didOpen") {
     const doc = message.params.textDocument;
-    if (doc.languageId !== "snova" && doc.languageId !== "snova-manifest") {
-      process.stderr.write(`fake snova-lsp: unexpected languageId ${doc.languageId}\n`);
+    if (doc.languageId !== "moislang") {
+      process.stderr.write(`fake fixture: unexpected languageId ${doc.languageId}\n`);
       process.exit(2);
     }
     write({
@@ -92,7 +84,7 @@ function handle(message) {
   if (method === "textDocument/didChange") {
     const change = message.params.contentChanges.at(-1);
     if (!change || typeof change.text !== "string" || Object.prototype.hasOwnProperty.call(change, "range")) {
-      process.stderr.write("fake snova-lsp: didChange must be a full document\n");
+      process.stderr.write("fake fixture: didChange must be a full document\n");
       process.exit(2);
     }
     return;
@@ -110,7 +102,7 @@ function handle(message) {
     write({
       jsonrpc: "2.0",
       id: message.id,
-      result: { contents: { kind: "markdown", value: "```snova\nfunc hello(): int\n```" } },
+      result: { contents: { kind: "markdown", value: "```moislang\nfunc hello(): int\n```" } },
     });
     return;
   }

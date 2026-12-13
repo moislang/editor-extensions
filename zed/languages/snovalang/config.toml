@@ -1,6 +1,6 @@
-name = "Snovalang"
+name = "Moislang"
 grammar = "snovalang"
-path_suffixes = ["snl", "sns"]
+path_suffixes = ["moi"]
 tab_size = 4
 hard_tabs = false
 line_comments = ["// "]

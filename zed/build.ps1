@@ -77,39 +77,6 @@ if ($Install) {
     if (Test-Path (Join-Path $zedExtDir "extension.wasm")) {
         Remove-Item -Force (Join-Path $zedExtDir "extension.wasm")
     }
-    $zedBinDir = "$zedRoot\tools\bin"
-    New-Item -ItemType Directory -Force -Path $zedBinDir | Out-Null
-    $lspCandidates = @(
-        (Join-Path $scriptDir "..\vscode\server\snova-lsp.exe"),
-        (Join-Path $scriptDir "server\snova-lsp.exe"),
-        (Join-Path $env:USERPROFILE ".local\bin\snova-lsp.exe"),
-        (Join-Path $scriptDir "..\..\snova-lsp\tools\bin\snova-lsp.exe"),
-        (Join-Path $scriptDir "..\..\snova-lsp\build\snova-lsp.exe"),
-        (Join-Path $env:USERPROFILE ".snova\bin\snova-lsp.exe")
-    ) | ForEach-Object { [System.IO.Path]::GetFullPath($_) }
-    $lspSource = $lspCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if ($lspSource) {
-        $targetLsp = Join-Path $zedBinDir "snova-lsp.exe"
-        if (Test-Path $targetLsp) {
-            try {
-                Copy-Item -Force $lspSource $targetLsp
-            } catch {
-                Move-Item -Path $targetLsp -Destination "$targetLsp.old" -Force
-                Copy-Item -Force $lspSource $targetLsp
-                Remove-Item "$targetLsp.old" -Force -ErrorAction SilentlyContinue
-            }
-        } else {
-            Copy-Item -Force $lspSource $targetLsp
-        }
-        $userPath = [Environment]::GetEnvironmentVariable("PATH", "User")
-        $pathEntries = @($userPath -split ';' | Where-Object { $_ })
-        if ($pathEntries -notcontains $zedBinDir) {
-            [Environment]::SetEnvironmentVariable("PATH", (($pathEntries + $zedBinDir) -join ';'), "User")
-            Write-Host "Added $zedBinDir to the user PATH." -ForegroundColor Green
-        }
-    } else {
-        Write-Host "WARNING: snova-lsp.exe was not found; build snova-lsp first." -ForegroundColor Yellow
-    }
     Write-Host "Extension installed to: $zedExtDir" -ForegroundColor Green
     Write-Host "Restart Zed and run 'zed: reload extensions' to activate." -ForegroundColor Yellow
 }
