@@ -2,7 +2,7 @@
   "name": "snovalang",
   "displayName": "Moislang",
   "description": "Moislang syntax and an external stdio language client",
-  "version": "0.3.1",
+  "version": "1.0.1",
   "publisher": "aggitech",
   "license": "Apache-2.0",
   "repository": {

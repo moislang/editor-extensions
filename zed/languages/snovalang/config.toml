@@ -3,9 +3,10 @@ grammar = "snovalang"
 path_suffixes = ["moi"]
 tab_size = 4
 hard_tabs = false
-line_comments = ["// "]
+line_comments = ["// ", "/// "]
 block_comment = ["/*", "*/"]
 brackets = [
+  { start = "<", end = ">", surround = true, close = false, newline = false },
   { start = "{", end = "}", close = true, newline = true },
   { start = "[", end = "]", close = true, newline = true },
   { start = "(", end = ")", close = true, newline = true },

@@ -15,6 +15,8 @@
     <depends>org.jetbrains.plugins.textmate</depends>
 
     <extensions defaultExtensionNs="com.intellij">
+        <enterHandlerDelegate implementation="io.github.snovalang.intellij.MoidocEnterHandler" order="first"/>
+        <typedHandler implementation="io.github.snovalang.intellij.SurroundTypeArguments" order="first"/>
         <platform.lsp.serverSupportProvider
                 implementation="io.github.snovalang.intellij.lsp.SnovaLspServerSupportProvider"/>
         <fileIconProvider implementation="io.github.snovalang.intellij.SnovaFileIconProvider"/>

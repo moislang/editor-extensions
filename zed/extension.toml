@@ -1,6 +1,6 @@
 id = "snovalang"
 name = "Snovalang"
-version = "0.3.1"
+version = "1.0.1"
 schema_version = 1
 authors = ["Aggitech Team <dev@aggitech.com>"]
 description = "Moislang syntax and external stdio language client"
